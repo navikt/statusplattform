@@ -64,7 +64,7 @@
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
-            <version>20240205</version>
+            <version>20260814</version>
         </dependency>
         <dependency>
             <groupId>org.glassfish</groupId>
@@ -85,7 +85,7 @@
         <dependency>
             <groupId>com.azure</groupId>
             <artifactId>azure-identity</artifactId>
-            <version>1.15.4</version>
+            <version>1.19.0</version>
         </dependency>
     </dependencies>
 
