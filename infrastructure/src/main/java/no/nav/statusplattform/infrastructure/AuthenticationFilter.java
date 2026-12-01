@@ -1,10 +1,10 @@
 package no.nav.statusplattform.infrastructure;
 
 import com.nimbusds.jwt.JWTClaimsSet;
-import org.eclipse.jetty.security.DefaultUserIdentity;
-import org.eclipse.jetty.security.UserAuthentication;
-import org.eclipse.jetty.server.Authentication;
-import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.ee8.nested.Authentication;
+import org.eclipse.jetty.ee8.nested.Request;
+import org.eclipse.jetty.ee8.security.UserAuthentication;
+import org.eclipse.jetty.security.UserIdentity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -59,7 +59,7 @@ public class AuthenticationFilter implements Filter {
             try {
                 StatusplattformRestPrincipal principal = createPortalPrincipalFromAdClaims(jwtTokenClaims);
                 Authentication authenticationForUser = new UserAuthentication("user", createUserIdentity(principal));
-                ((Request) request).setAuthentication(authenticationForUser);
+                Request.getBaseRequest(request).setAuthentication(authenticationForUser);
             }
             catch (ParseException e) {
                 throw new AuthenticationException("Can't parse obligatory jwt claims");
@@ -100,9 +100,9 @@ public class AuthenticationFilter implements Filter {
         else throw new AuthenticationException("Jwt claims does not cointain user, or application access");
     }
 
-    private DefaultUserIdentity createUserIdentity(Principal principal) {
+    private UserIdentity createUserIdentity(Principal principal) {
         Subject subject = new Subject();
         subject.getPrincipals().add(principal);
-        return new DefaultUserIdentity(subject, principal, new String[0]);
+        return UserIdentity.from(subject, principal);
     }
 }
