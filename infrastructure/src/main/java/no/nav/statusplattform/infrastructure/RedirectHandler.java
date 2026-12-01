@@ -1,13 +1,11 @@
 package no.nav.statusplattform.infrastructure;
 
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Request;
-import org.eclipse.jetty.server.handler.AbstractHandler;
+import org.eclipse.jetty.server.Response;
+import org.eclipse.jetty.util.Callback;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
-
-public class RedirectHandler extends AbstractHandler {
+public class RedirectHandler extends Handler.Abstract {
     private final String contextPath;
     private final String target;
 
@@ -17,9 +15,11 @@ public class RedirectHandler extends AbstractHandler {
     }
 
     @Override
-    public void handle(String target, Request baseRequest, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        if (target.equals(contextPath)) {
-            response.sendRedirect(this.target);
+    public boolean handle(Request request, Response response, Callback callback) {
+        if (!request.getHttpURI().getPath().equals(contextPath)) {
+            return false;
         }
+        Response.sendRedirect(request, response, callback, target);
+        return true;
     }
 }
