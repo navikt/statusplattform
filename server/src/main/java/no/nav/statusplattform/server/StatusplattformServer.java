@@ -10,11 +10,11 @@ import no.nav.statusplattform.infrastructure.RedirectHandler;
 import no.nav.statusplattform.jobs.JobHandler;
 import org.actioncontroller.config.ConfigObserver;
 import org.eclipse.jetty.server.ForwardedRequestCustomizer;
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.HandlerList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,11 +40,11 @@ public class StatusplattformServer {
         config.setSendServerVersion(false);
         config.setSendXPoweredBy(false);
         connector.addConnectionFactory(new HttpConnectionFactory(config));
-        server.setHandler(new HandlerList(
-              new RedirectHandler("/", "/doc"),
-                statusplattformApi,
-                swaggerDocumentation
-                ));
+        server.setHandler(new Handler.Sequence(
+                new RedirectHandler("/", "/doc"),
+                statusplattformApi.get(),
+                swaggerDocumentation.get()
+        ));
         setupConfiguration();
     }
 

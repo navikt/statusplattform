@@ -8,8 +8,8 @@ import no.nav.statusplattform.infrastructure.CORSFilter;
 import no.nav.statusplattform.infrastructure.ClasspathWebAppContext;
 import no.nav.statusplattform.infrastructure.WebJarServlet;
 import org.actioncontroller.servlet.ApiServlet;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletHolder;
+import org.eclipse.jetty.ee8.servlet.FilterHolder;
+import org.eclipse.jetty.ee8.servlet.ServletHolder;
 import org.fluentjdbc.DbContext;
 
 import javax.servlet.DispatcherType;
