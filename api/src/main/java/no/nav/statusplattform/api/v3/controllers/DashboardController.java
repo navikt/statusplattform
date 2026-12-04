@@ -60,6 +60,7 @@ public class DashboardController {
         Map<OpsMessageEntity, List<ServiceEntity>> opsMessagesMap = dashboardRepository.getOpsMessagesByDashboardId(dashboardId);
 
         return opsMessagesMap.entrySet().stream()
+                .filter(entry -> EntityDtoMappers.isOpsMessageVisible(entry.getKey()))
                 .map(entry -> EntityDtoMappers.toOpsMessageDtoDeep(entry.getKey(), entry.getValue()))
                 .collect(Collectors.toList());
     }
@@ -70,6 +71,7 @@ public class DashboardController {
         Map<OpsMessageEntity, List<ServiceEntity>> opsMessagesMap = dashboardRepository.getOpsMessagesByDashboardId(dashboardId);
 
         return opsMessagesMap.entrySet().stream()
+                .filter(entry -> EntityDtoMappers.isOpsMessageVisible(entry.getKey()))
                 .map(entry -> EntityDtoMappers.toOpsMessageDtoDeep(entry.getKey(), entry.getValue()))
                 .collect(Collectors.toList());
     }

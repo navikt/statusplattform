@@ -30,6 +30,9 @@ public class NotificationQueueHelper {
     }
 
     public void queueOpsMessageNotifications(OpsMessageEntity ops, List<UUID> serviceIds) {
+        if (ops.getOnlyShowForNavEmployees()) {
+            return;
+        }
         try {
             List<SubscriptionEntity> subscribers = subscriptionRepository.findSubscribersForServices(serviceIds);
             int queued = 0;
@@ -40,8 +43,8 @@ public class NotificationQueueHelper {
                     continue;
                 }
 
-                String header = ops.getExternalHeader() != null ? ops.getExternalHeader() : ops.getInternalHeader();
-                String messageText = ops.getExternalText() != null ? ops.getExternalText() : ops.getInternalText();
+                String header = ops.getExternalHeader() != null ? ops.getExternalHeader() : "Driftsmelding";
+                String messageText = ops.getExternalText();
 
                 StringBuilder bodyHtml = new StringBuilder();
                 bodyHtml.append("<h2>").append(escapeHtml(header)).append("</h2>");

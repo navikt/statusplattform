@@ -6,6 +6,7 @@ import nav.statusplattform.core.repositories.ServiceRepository;
 import nav.statusplattform.core.repositories.TestDataSource;
 import nav.statusplattform.core.repositories.TestUtil;
 import no.nav.statusplattform.generated.api.*;
+import no.nav.statusplattform.infrastructure.ApiRequestContext;
 import org.assertj.core.api.Assertions;
 import org.fluentjdbc.DbContext;
 import org.fluentjdbc.DbContextConnection;
@@ -36,12 +37,14 @@ class DashboardControllerTest {
 
     @BeforeEach
     void startConnection() {
+        ApiRequestContext.allowInternalAccess();
         connection = dbContext.startConnection(dataSource);
         TestUtil.clearAllTableData(dbContext);
     }
 
     @AfterEach
     void endConnection() {
+        ApiRequestContext.clear();
         connection.close();
     }
 
