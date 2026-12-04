@@ -50,6 +50,49 @@ Et godt sted å begynne er [DashboardControllerHelper](api/src/main/java/no/nav/
 for å se hvordan oversikten bygges, og [RecordControllerHelper](api/src/main/java/no/nav/statusplattform/api/Helpers/RecordControllerHelper.java)
 for å se hvordan innkommende status behandles.
 
+## Tilgangskontroll
+
+Dokumentasjon under `/doc` og lesing av statusdata er offentlig. Administrative
+skriveoperasjoner krever API-nøkkel eller et signert Azure-token med riktig issuer,
+gyldighetstid og backendens `AZURE_APP_CLIENT_ID` som audience. Brukertoken må ha
+scope `defaultaccess`; maskintoken må ha rollen `access_as_application`.
+Token kan sendes som `Authorization: Bearer <token>`; det eksisterende
+JSON-formatet med `access_token` i Authorization-headeren støttes fortsatt.
+
+Anonyme lesere får ikke interne tekstfelt eller driftsmeldinger merket for
+NAV-ansatte, heller ikke gjennom dashbord eller tjenestefiltrering. Frontend må
+sende autentisering også ved lesing dersom interne meldinger skal vises.
+Autentiserte svar lagres ikke i delte cacher. E-postvarsler bruker bare offentlig
+meldingstekst og sender ikke meldinger merket for NAV-ansatte.
+
+Abonnementsrutene bruker egne eierskapsbevis. Frontend må først sende e-post og
+kode til `POST /rest/Subscription/VerifyOtp`. Svaret inneholder `verificationToken`,
+som sendes sammen med `email` og `serviceIds` til `POST /rest/Subscription`.
+Beviset gjelder bare den verifiserte e-postadressen, kan brukes én gang og utløper
+ti minutter etter at OTP-koden ble opprettet. Dette kreves også for eksisterende
+abonnementer. `isInternal` fra klienten gir ingen særtilgang; alle nye abonnementer
+må verifiseres med OTP. Frontend må oppdateres til denne kontrakten ved utrulling.
+Videre lesing, endring og avmelding bruker abonnementets `unsubscribeToken`.
+
+## Feilsvar fra API-et
+
+Feilsvar under `/rest` er JSON med `status`, `message` og `requestId`. Samme
+forespørsels-ID returneres i `X-Request-ID` og logges ved uventede serverfeil.
+SQL, stacktracer og interne unntaksmeldinger sendes ikke til klienten.
+
+| HTTP-status | Betydning |
+| --- | --- |
+| `400` | Ugyldig JSON, ugyldige/manglende felt eller ugyldig OTP/bevis. |
+| `401` | Manglende eller ugyldig autentisering; inkluderer `WWW-Authenticate: Bearer`. |
+| `403` | Gyldig token uten nødvendig scope/rolle. |
+| `404` | Ressursen finnes ikke eller er ikke synlig for klienten. |
+| `409` | Duplikat eller konflikt med refererte data. |
+| `429` | OTP-sendegrensen er nådd; `Retry-After` angir ventetid i sekunder. |
+| `500` | Uventet serverfeil; bruk `requestId` ved feilsøking. |
+
+Feilede operasjoner rulles tilbake. Feil OTP-forsøk telles likevel, slik at
+forsøksgrensen håndheves på tvers av forespørsler.
+
 ## Lokal kjøring
 
 Du trenger Java 21 og PostgreSQL med databasen `navstatus`.

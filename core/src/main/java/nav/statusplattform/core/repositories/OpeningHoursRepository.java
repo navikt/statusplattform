@@ -28,7 +28,7 @@ public class OpeningHoursRepository {
     public UUID save(OpeningHoursRuleEntity entity) {
         //Sjekk på navn
         if (ohRuleTable.where("name", entity.getName()).getCount() > 0) {
-            throw new HttpRequestException("Åpningstid med navn: " + entity.getName() + " finnes allerede");
+            throw new HttpRequestException(409, "Åpningstid med navn: " + entity.getName() + " finnes allerede");
         }
         DatabaseSaveResult<UUID> result = ohRuleTable.newSaveBuilderWithUUID("id", entity.getId())
                 .setField("name", entity.getName())
@@ -86,7 +86,7 @@ public class OpeningHoursRepository {
     public UUID saveGroup(OpeningHoursGroupEntity group) {
         //Sjekk på navn
         if (ohGroupTable.where("name", group.getName()).getCount() > 0) {
-            throw new HttpRequestException("Åpningstidsgruppe med navn: " + group.getName() + " finnes allerede");
+            throw new HttpRequestException(409, "Åpningstidsgruppe med navn: " + group.getName() + " finnes allerede");
         }
         if (containsCircularGroupDependency(group)) {
             throw new HttpRequestException("Åpningsgruppe inneholder sirkuler avhengighet");
@@ -220,7 +220,7 @@ public class OpeningHoursRepository {
                 .setName(entity.getName())
                 .setRules(entity.getRules()
                         .stream().map(uuid -> retriveGroupOrRule(uuid)
-                                .orElseThrow(() -> new IllegalArgumentException("Not found: opening hours rule with id " + uuid)))
+                                .orElseThrow(() -> new HttpRequestException(404, "Not found: opening hours rule")))
                         .collect(Collectors.toList()));
     }
 

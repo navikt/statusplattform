@@ -37,7 +37,7 @@ public class AreaRepository {
     public UUID save(AreaEntity entity) {
         //Sjekk på navn
         if(areaTable.where("name",entity.getName()).getCount()>0) {
-            throw new HttpRequestException("Område med navn: "+ entity.getName() +" finnes allerede");
+            throw new HttpRequestException(409, "Område med navn: "+ entity.getName() +" finnes allerede");
         }
         DatabaseSaveResult<UUID> result = areaTable.newSaveBuilderWithUUID("id", entity.getId())
                 .setField("name",entity.getName())
@@ -156,7 +156,7 @@ public class AreaRepository {
         return result
                 .entrySet()
                 .stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Area with id " + area_id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Area"));
     }
 
     public List<AreaEntity> retriveAllShallow(){

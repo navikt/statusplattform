@@ -32,19 +32,32 @@ public class Oauth2TokenValidator {
     private String remoteJWKUrl = System.getenv("AZURE_OPENID_CONFIG_JWKS_URI");
     // TODO: Replace w/AppConfig
     private String configIssuer = System.getenv("AZURE_OPENID_CONFIG_ISSUER");
+    private String expectedAudience = System.getenv("AZURE_APP_CLIENT_ID");
+    private JWKSource<SecurityContext> keySource;
     public static final String AUTHORIZATION_HEADER = "authorization";
 
+    public Oauth2TokenValidator() {
+    }
+
+    public Oauth2TokenValidator(String configIssuer, String expectedAudience, JWKSource<SecurityContext> keySource) {
+        this.configIssuer = configIssuer;
+        this.expectedAudience = expectedAudience;
+        this.keySource = keySource;
+    }
 
     public JWTClaimsSet  validateTokenAndGetClaims(ServletRequest request) {
-        String accessToken =  readAccessTokenFromHeader(request);
         try {
-            return doValidateAndGetClaims(accessToken);
+            return doValidateAndGetClaims(readAccessTokenFromHeader(request));
         } catch (Exception e) {
             return null;
         }
     }
 
     public JWTClaimsSet doValidateAndGetClaims(String accessToken) throws BadJOSEException, ParseException, JOSEException, MalformedURLException {
+        if (configIssuer == null || configIssuer.isBlank()
+                || expectedAudience == null || expectedAudience.isBlank()) {
+            throw new IllegalStateException("JWT issuer and audience must be configured");
+        }
         // The access token to validate, typically submitted with a HTTP header like
         // Authorization: Bearer eyJraWQiOiJDWHVwIiwidHlwIjoiYXQrand0IiwiYWxnIjoi...
 
@@ -62,8 +75,8 @@ public class Oauth2TokenValidator {
         // OAuth 2.0 server's JWK set, published at a well-known URL. The RemoteJWKSet
         // object caches the retrieved keys to speed up subsequent look-ups and can
         // also handle key-rollover
-        JWKSource<SecurityContext> keySource =
-                new RemoteJWKSet<>(new URL(remoteJWKUrl));
+        JWKSource<SecurityContext> verificationKeys = keySource != null
+                ? keySource : new RemoteJWKSet<>(new URL(remoteJWKUrl));
 
         // The expected JWS algorithm of the access tokens (agreed out-of-band)
         JWSAlgorithm expectedJWSAlg = JWSAlgorithm.RS256;
@@ -71,13 +84,14 @@ public class Oauth2TokenValidator {
         // Configure the JWT processor with a key selector to feed matching public
         // RSA keys sourced from the JWK set URL
         JWSKeySelector<SecurityContext> keySelector =
-                new JWSVerificationKeySelector<>(expectedJWSAlg, keySource);
+                new JWSVerificationKeySelector<>(expectedJWSAlg, verificationKeys);
 
         jwtProcessor.setJWSKeySelector(keySelector);
 
         // Set the required JWT claims for access tokens issued by the Connect2id
         // server, may differ with other servers
-        jwtProcessor.setJWTClaimsSetVerifier(new DefaultJWTClaimsVerifier(
+        jwtProcessor.setJWTClaimsSetVerifier(new DefaultJWTClaimsVerifier<SecurityContext>(
+                expectedAudience,
                 new JWTClaimsSet.Builder().issuer(configIssuer).build(),
                 new HashSet<>(Arrays.asList("sub", "iat", "exp"))));
 
@@ -91,6 +105,9 @@ public class Oauth2TokenValidator {
         String oboTokenString = ((HttpServletRequest) request).getHeader(AUTHORIZATION_HEADER);
         if (oboTokenString == null || oboTokenString.isEmpty()) {
             return null;
+        }
+        if (oboTokenString.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return oboTokenString.substring(7).trim();
         }
         Gson g = new Gson();
         OBOtoken oboToken = g.fromJson(oboTokenString,OBOtoken.class);

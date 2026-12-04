@@ -20,12 +20,21 @@ public class EmailService {
     private final String statusPageUrl;
 
     public EmailService() {
+        this(createGraphClient(),
+                System.getenv().getOrDefault("NOTIFICATION_MAILBOX", "statusplattformen@nav.no"),
+                System.getenv().getOrDefault("STATUS_PAGE_URL", "https://status.nav.no"));
+    }
+
+    public EmailService(GraphServiceClient graphClient, String mailbox, String statusPageUrl) {
+        this.graphClient = graphClient;
+        this.mailbox = mailbox;
+        this.statusPageUrl = statusPageUrl;
+    }
+
+    private static GraphServiceClient createGraphClient() {
         String clientId = System.getenv("AZURE_APP_CLIENT_ID");
         String clientSecret = System.getenv("AZURE_APP_CLIENT_SECRET");
         String tenantId = System.getenv("AZURE_APP_TENANT_ID");
-
-        this.mailbox = System.getenv().getOrDefault("NOTIFICATION_MAILBOX", "statusplattformen@nav.no");
-        this.statusPageUrl = System.getenv().getOrDefault("STATUS_PAGE_URL", "https://status.nav.no");
 
         var credential = new ClientSecretCredentialBuilder()
                 .clientId(clientId)
@@ -33,7 +42,7 @@ public class EmailService {
                 .tenantId(tenantId)
                 .build();
 
-        this.graphClient = new GraphServiceClient(credential, "https://graph.microsoft.com/.default");
+        return new GraphServiceClient(credential, "https://graph.microsoft.com/.default");
     }
 
     public void sendOtpEmail(String email, String otpCode) {
