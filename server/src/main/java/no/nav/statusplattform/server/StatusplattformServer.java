@@ -26,10 +26,11 @@ import java.net.URISyntaxException;
 public class StatusplattformServer {
     private static final Logger logger = LoggerFactory.getLogger(StatusplattformServer.class);
 
+    private static final boolean API_DOCUMENTATION_ENABLED = apiDocumentationEnabled(System.getenv("ENV"));
+
     private final Server server = new Server();
     private final ServerConnector connector = new ServerConnector(server);
-    private final StatusplattformApi statusplattformApi = new StatusplattformApi("/rest");
-    private final SwaggerDocumentation swaggerDocumentation = new SwaggerDocumentation("/doc");
+    private final StatusplattformApi statusplattformApi = new StatusplattformApi("/rest", API_DOCUMENTATION_ENABLED);
     public final AppConfig appConfig = new AppConfig(new DbConfig(), new AzureConfig());
     private final JobHandler jobHandler = new JobHandler();
 
@@ -40,12 +41,20 @@ public class StatusplattformServer {
         config.setSendServerVersion(false);
         config.setSendXPoweredBy(false);
         connector.addConnectionFactory(new HttpConnectionFactory(config));
-        server.setHandler(new Handler.Sequence(
-                new RedirectHandler("/", "/doc"),
-                statusplattformApi.get(),
-                swaggerDocumentation.get()
-        ));
+        if (API_DOCUMENTATION_ENABLED) {
+            server.setHandler(new Handler.Sequence(
+                    new RedirectHandler("/", "/doc"),
+                    statusplattformApi.get(),
+                    new SwaggerDocumentation("/doc").get()
+            ));
+        } else {
+            server.setHandler(statusplattformApi.get());
+        }
         setupConfiguration();
+    }
+
+    static boolean apiDocumentationEnabled(String environment) {
+        return !"prod".equalsIgnoreCase(environment);
     }
 
     private void setupConfiguration() {

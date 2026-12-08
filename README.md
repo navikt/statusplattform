@@ -52,7 +52,23 @@ for å se hvordan innkommende status behandles.
 
 ## Tilgangskontroll
 
-Dokumentasjon under `/doc` og lesing av statusdata er offentlig. Administrative
+Backend har ingen ingress i NAIS, verken i produksjon eller utviklingsmiljøet.
+Tilgang går via intern service og den eksplisitte listen i `accessPolicy.inbound`:
+frontend-appen `portal`, `statuspoll`, `promstatusproxy`, `onpremstatuspoll` og
+`statusplattform-nais-operator`. Andre apper må ikke legges til uten et konkret behov.
+
+Frontend må bruke serverproxy/BFF og kalle `http://portalserver` i samme namespace
+og cluster, ikke den tidligere offentlige API-adressen. Nettleseren skal bare
+kalle frontend. Frontendens outbound-policy må også tillate `portalserver` i
+namespace `navdig`. Klienter i andre cluster må bruke en støttet privat
+forbindelse; en inbound-regel alene erstatter ikke den fjernede ingressadressen.
+Koordiner klientenes adresser og nettverkstilgang før backend deployes.
+Dette stenger også direkte ekstern tilgang til Swagger og `/doc`.
+
+Swagger og `/doc` registreres ikke når `ENV=prod`. I andre miljøer og lokalt er
+dokumentasjonen tilgjengelig uten token for klienter med nettverkstilgang.
+Lesing av offentlige statusdata krever ikke token
+for klienter som allerede har nettverkstilgang. Administrative
 skriveoperasjoner krever API-nøkkel eller et signert Azure-token med riktig issuer,
 gyldighetstid og backendens `AZURE_APP_CLIENT_ID` som audience. Brukertoken må ha
 scope `defaultaccess`; maskintoken må ha rollen `access_as_application`.

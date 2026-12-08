@@ -28,16 +28,26 @@ public class StatusplattformApi extends ClasspathWebAppContext {
 
 
     public StatusplattformApi(String context) {
-        this(context, new EmailService(), new AuthenticationFilter());
+        this(context, true);
+    }
+
+    public StatusplattformApi(String context, boolean apiDocumentationEnabled) {
+        this(context, new EmailService(), new AuthenticationFilter(), apiDocumentationEnabled);
     }
 
     StatusplattformApi(String context, EmailService emailService, AuthenticationFilter authenticationFilter) {
+        this(context, emailService, authenticationFilter, true);
+    }
+
+    StatusplattformApi(String context, EmailService emailService, AuthenticationFilter authenticationFilter, boolean apiDocumentationEnabled) {
         super(context, "/webapp-web");
         this.emailService = emailService;
         corsFilter = new CORSFilter();
         addFilter(new FilterHolder(corsFilter),"/*", EnumSet.of(DispatcherType.REQUEST));
         addFilter(new FilterHolder(new ApiErrorFilter()), "/*", EnumSet.of(DispatcherType.REQUEST));
-        addServlet(new ServletHolder(new WebJarServlet("swagger-ui")), "/swagger/*");
+        if (apiDocumentationEnabled) {
+            addServlet(new ServletHolder(new WebJarServlet("swagger-ui")), "/swagger/*");
+        }
         var dbContext = new DbContext();
         addServlet(new ServletHolder(new ApiServlet(List.of(
                 new AreaController(dbContext),

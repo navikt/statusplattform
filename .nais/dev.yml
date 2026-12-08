@@ -40,18 +40,17 @@ spec:
         - application: statuspoll
         - application: promstatusproxy
         - application: onpremstatuspoll
-          cluster: "{{ spec.env.ENV }}-fss"
+          cluster: dev-fss
         - application: statusplattform-nais-operator
     outbound:
       external:
         - host: graph.microsoft.com
         - host: login.microsoftonline.com
+        - host: statusholder.dev-fss-pub.nais.io
+        - host: statusholder.prod-fss-pub.nais.io
       rules:
         - application: team-catalog-backend
           namespace: org
-      external:
-        - host: statusholder.dev-fss-pub.nais.io
-        - host: statusholder.prod-fss-pub.nais.io
   env:
     - name: teamkatalogApiUrl
       value: http://team-catalog-backend.org.svc.cluster.local
@@ -72,5 +71,4 @@ spec:
       value: "60000"
     - name: SPRING_DATASOURCE_HIKARI_MAX_LIFETIME
       value: "300000"
-  ingresses:
-    - https://status-api.intern.dev.nav.no
+  ingresses: []
