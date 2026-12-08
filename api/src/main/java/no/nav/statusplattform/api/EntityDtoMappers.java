@@ -21,6 +21,7 @@ import nav.statusplattform.core.enums.ServiceType;
 import nav.statusplattform.core.openingHours.TimeSpan;
 import nav.statusplattform.core.openingHours.UpTimeTotals;
 import no.nav.statusplattform.api.TeamKatalogIntegrasjon.TeamKatalogKlient;
+import no.nav.statusplattform.infrastructure.ApiRequestContext;
 
 
 import no.nav.statusplattform.generated.api.AreaDto;
@@ -138,8 +139,10 @@ public class EntityDtoMappers {
     public static OPSmessageDto toOpsMessageDtoShallow(OpsMessageEntity entity) {
         OPSmessageDto dto = new OPSmessageDto();
         dto.setId(entity.getId());
-        dto.setInternalHeader(entity.getInternalHeader());
-        dto.setInternalMessage(entity.getInternalText());
+        if (ApiRequestContext.canReadInternalMessages()) {
+            dto.setInternalHeader(entity.getInternalHeader());
+            dto.setInternalMessage(entity.getInternalText());
+        }
         dto.setExternalHeader(entity.getExternalHeader());
         dto.setExternalMessage(entity.getExternalText());
         dto.setStartTime(entity.getStartTime() != null? entity.getStartTime().toOffsetDateTime():null);
@@ -155,6 +158,11 @@ public class EntityDtoMappers {
         dto.setIsActive(isActive);
         dto.setOnlyShowForNavEmployees(entity.getOnlyShowForNavEmployees());
         return dto;
+    }
+
+    public static boolean isOpsMessageVisible(OpsMessageEntity entity) {
+        return !entity.getOnlyShowForNavEmployees()
+                || ApiRequestContext.canReadInternalMessages();
     }
 
     public static OPSmessageDto toOpsMessageDtoDeep(OpsMessageEntity entity, List<ServiceEntity> services) {

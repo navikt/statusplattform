@@ -3,6 +3,7 @@ package no.nav.statusplattform.api;
 import no.nav.statusplattform.api.Helpers.EmailService;
 import no.nav.statusplattform.api.v3.controllers.*;
 import no.nav.statusplattform.infrastructure.ApiFilter;
+import no.nav.statusplattform.infrastructure.ApiErrorFilter;
 import no.nav.statusplattform.infrastructure.AuthenticationFilter;
 import no.nav.statusplattform.infrastructure.CORSFilter;
 import no.nav.statusplattform.infrastructure.ClasspathWebAppContext;
@@ -27,12 +28,27 @@ public class StatusplattformApi extends ClasspathWebAppContext {
 
 
     public StatusplattformApi(String context) {
+        this(context, true);
+    }
+
+    public StatusplattformApi(String context, boolean apiDocumentationEnabled) {
+        this(context, new EmailService(), new AuthenticationFilter(), apiDocumentationEnabled);
+    }
+
+    StatusplattformApi(String context, EmailService emailService, AuthenticationFilter authenticationFilter) {
+        this(context, emailService, authenticationFilter, true);
+    }
+
+    StatusplattformApi(String context, EmailService emailService, AuthenticationFilter authenticationFilter, boolean apiDocumentationEnabled) {
         super(context, "/webapp-web");
+        this.emailService = emailService;
         corsFilter = new CORSFilter();
         addFilter(new FilterHolder(corsFilter),"/*", EnumSet.of(DispatcherType.REQUEST));
-        addServlet(new ServletHolder(new WebJarServlet("swagger-ui")), "/swagger/*");
+        addFilter(new FilterHolder(new ApiErrorFilter()), "/*", EnumSet.of(DispatcherType.REQUEST));
+        if (apiDocumentationEnabled) {
+            addServlet(new ServletHolder(new WebJarServlet("swagger-ui")), "/swagger/*");
+        }
         var dbContext = new DbContext();
-        emailService = new EmailService();
         addServlet(new ServletHolder(new ApiServlet(List.of(
                 new AreaController(dbContext),
                 new DashboardController(dbContext),
@@ -48,7 +64,7 @@ public class StatusplattformApi extends ClasspathWebAppContext {
                 new SubscriptionController(dbContext, emailService)
         ))), "/*");
 
-        addFilter(new FilterHolder( new AuthenticationFilter()), "/*", EnumSet.of(DispatcherType.REQUEST));
+        addFilter(new FilterHolder(authenticationFilter), "/*", EnumSet.of(DispatcherType.REQUEST));
         filter = new ApiFilter(dbContext);
         addFilter(new FilterHolder(filter), "/*", EnumSet.of(DispatcherType.REQUEST));
     }

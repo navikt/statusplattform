@@ -8,6 +8,7 @@ import nav.statusplattform.core.enums.OpsMessageSeverity;
 import nav.statusplattform.core.enums.OpsMessageStatus;
 import nav.statusplattform.core.exceptionHandling.ExceptionUtil;
 import org.fluentjdbc.*;
+import org.actioncontroller.HttpRequestException;
 
 import java.sql.SQLException;
 import java.time.ZonedDateTime;
@@ -76,6 +77,7 @@ public class OpsRepository {
         Map<OpsMessageEntity, List<ServiceEntity>> result = new HashMap<>();
         ops
                 .where("id" , ops_id)
+                .where("ops.deleted", false)
                 .leftJoin(ops.column("id"), o2s.column("ops_message_id"))
                 .leftJoin(o2s.column("service_id"), service.column("id"))
                 .list(row -> {
@@ -90,7 +92,7 @@ public class OpsRepository {
         return result
                 .entrySet()
                 .stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Not found: OpsMessage with id " + ops_id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: OpsMessage"));
     }
 
     public List<OpsMessageEntity> getAllForDashboard(UUID dashboardId){

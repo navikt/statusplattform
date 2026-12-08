@@ -7,8 +7,6 @@ spec:
     TENANT: trygdeetaten.no
     ENV: dev
     teamkatalogApiUrl: http://team-catalog-backend.org.svc.cluster.local
-  ingresses:
-    - https://status-api.intern.dev.nav.no
 
 # Necessary due to https://github.com/aymerick/raymond limitations w/booleans || nested var blocks
 min_replicas: 1

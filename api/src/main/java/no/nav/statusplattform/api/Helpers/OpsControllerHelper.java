@@ -9,6 +9,7 @@ import no.nav.statusplattform.generated.api.DashboardDto;
 import no.nav.statusplattform.generated.api.OPSmessageDto;
 import no.nav.statusplattform.generated.api.ServiceDto;
 import org.fluentjdbc.DbContext;
+import org.actioncontroller.HttpRequestException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +35,7 @@ public class OpsControllerHelper {
 
 
     public OPSmessageDto newOps(OPSmessageDto opsMessageDto){
+        validate(opsMessageDto);
         List<UUID> serviceIds = opsMessageDto.getAffectedServices().stream().map(ServiceDto::getId).toList();
         UUID uuid = opsRepository.save(EntityDtoMappers.toOpsMessageEntity(opsMessageDto), serviceIds);
         Map.Entry<OpsMessageEntity, List<ServiceEntity>> ops = opsRepository.retrieveOne(uuid);
@@ -50,6 +52,9 @@ public class OpsControllerHelper {
 
     public OPSmessageDto getOpsMessage(UUID ops_id) {
         Map.Entry<OpsMessageEntity, List<ServiceEntity>> retrievedOpsMessageEntity = opsRepository.retrieveOne(ops_id);
+        if (!EntityDtoMappers.isOpsMessageVisible(retrievedOpsMessageEntity.getKey())) {
+            throw new HttpRequestException(404, "Driftsmeldingen finnes ikke");
+        }
         return EntityDtoMappers.toOpsMessageDtoDeep(retrievedOpsMessageEntity.getKey(),
                 retrievedOpsMessageEntity.getValue());
     }
@@ -57,12 +62,18 @@ public class OpsControllerHelper {
     public List<OPSmessageDto> getAllOpsMessages() {
         Map<OpsMessageEntity,List<ServiceEntity>> retrievedOpsMessageEntities = opsRepository.retrieveAll();
         List<OPSmessageDto> result = new ArrayList<>();
-        retrievedOpsMessageEntities.forEach((k,v)-> result.add(EntityDtoMappers.toOpsMessageDtoDeep(k,v)));
+        retrievedOpsMessageEntities.forEach((k,v)-> {
+            if (EntityDtoMappers.isOpsMessageVisible(k)) {
+                result.add(EntityDtoMappers.toOpsMessageDtoDeep(k,v));
+            }
+        });
         return result;
     }
 
 
     public OPSmessageDto updateOpsMessage(OPSmessageDto opsMessageDto){
+        validate(opsMessageDto);
+        opsRepository.retrieveOne(opsMessageDto.getId());
         List<UUID> serviceIds = opsMessageDto.getAffectedServices().stream()
                 .map(ServiceDto::getId).collect(Collectors.toList());
         opsRepository.setServicesOnOpsMessage(opsMessageDto.getId(), serviceIds);
@@ -90,6 +101,14 @@ public class OpsControllerHelper {
         opsRepository.deleteOps(id);
     }
 
+    private void validate(OPSmessageDto message) {
+        if (message == null || message.getInternalHeader() == null || message.getInternalMessage() == null
+                || message.getOnlyShowForNavEmployees() == null || message.getAffectedServices() == null
+                || message.getAffectedServices().stream().anyMatch(service -> service == null || service.getId() == null)) {
+            throw new HttpRequestException(400, "Ugyldige eller manglende felt i driftsmeldingen");
+        }
+    }
+
     public List<OPSmessageDto> getOpsMessagesForDashboard(DashboardDto dashboardDto){
         ArrayList<UUID> servicesOnDashboard = new ArrayList<>();
 
@@ -105,29 +124,40 @@ public class OpsControllerHelper {
         Map<OpsMessageEntity, List<ServiceEntity>> allActive = opsRepository.retrieveAllActive();
         List<OPSmessageDto> result = new ArrayList<>();
         allActive.forEach((k,v) ->{
-            if(allActive.get(k).isEmpty()){
+            if(allActive.get(k).isEmpty() && EntityDtoMappers.isOpsMessageVisible(k)){
                 result.add(EntityDtoMappers.toOpsMessageDtoShallow(k));
             }
         } );
         //Adding opssmessages with service on dashboard
         Map<OpsMessageEntity, List<ServiceEntity>> messagesForServices = opsRepository.retrieveAllActiveForServices(servicesOnDashboard);
-        messagesForServices.forEach((opsMessage, services) ->
-                result.add(EntityDtoMappers.toOpsMessageDtoDeep(opsMessage,services)));
+        messagesForServices.forEach((opsMessage, services) -> {
+            if (EntityDtoMappers.isOpsMessageVisible(opsMessage)) {
+                result.add(EntityDtoMappers.toOpsMessageDtoDeep(opsMessage,services));
+            }
+        });
 
         return  result;
     }
 
     public List<OPSmessageDto> getOpsMessagesByServiceIds(List<String> serviceIds) {
         // Convert list of service IDs to UUIDs
-        List<UUID> serviceUUIDs = serviceIds.stream().map(UUID::fromString).collect(Collectors.toList());
+        List<UUID> serviceUUIDs;
+        try {
+            serviceUUIDs = serviceIds.stream().map(UUID::fromString).toList();
+        } catch (IllegalArgumentException e) {
+            throw new HttpRequestException(400, "Ugyldig tjeneste-ID");
+        }
 
         // Fetch messages WITH their affected services from the repository
         Map<OpsMessageEntity, List<ServiceEntity>> messagesWithServices = opsRepository.retrieveAllForServices(serviceUUIDs);
 
         // Convert to DTOs with proper affectedServices populated
         List<OPSmessageDto> result = new ArrayList<>();
-        messagesWithServices.forEach((opsMessage, services) ->
-                result.add(EntityDtoMappers.toOpsMessageDtoDeep(opsMessage, services)));
+        messagesWithServices.forEach((opsMessage, services) -> {
+            if (EntityDtoMappers.isOpsMessageVisible(opsMessage)) {
+                result.add(EntityDtoMappers.toOpsMessageDtoDeep(opsMessage, services));
+            }
+        });
 
         return result;
     }

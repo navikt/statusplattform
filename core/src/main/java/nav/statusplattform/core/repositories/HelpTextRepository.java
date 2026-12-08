@@ -24,7 +24,7 @@ public class HelpTextRepository {
         //Sjekk på nummer+type kombinasjon
         if(help_textTable.where("number",helpText.getNumber())
                 .where("type", helpText.getType()).getCount()>0){
-            throw new HttpRequestException("Hjelpe tekst med nummer: " +
+            throw new HttpRequestException(409, "Hjelpe tekst med nummer: " +
                     helpText.getNumber() + ", og type: " + helpText.getType() +
                     " finnes allerede");
         }
@@ -38,9 +38,7 @@ public class HelpTextRepository {
                 .where("number", helpText.getNumber())
                 .where("type", helpText.getType().getDbRepresentation())
                 .singleObject(HelpTextRepository::toHelpText)
-                .orElseThrow(() -> new IllegalArgumentException
-                        ("Not found: HelpText nr: " + helpText.getNumber()
-                                + ", type: " + helpText.getContent()));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: HelpText"));
     }
 
     public void update(HelpTextEntity helpText){
@@ -58,9 +56,7 @@ public class HelpTextRepository {
                 .where("number", nr)
                 .where("type", serviceType)
                 .singleObject(HelpTextRepository::toHelpText)
-                .orElseThrow(() -> new IllegalArgumentException
-                        ("Not found: HelpText nr: " + (int) nr
-                                + ", type: " + serviceType));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: HelpText"));
     }
 
     public List<HelpTextEntity> retrieveAllHelpTexts() {
