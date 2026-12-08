@@ -54,7 +54,7 @@ for å se hvordan innkommende status behandles.
 
 Backend har ingen ingress i NAIS, verken i produksjon eller utviklingsmiljøet.
 Tilgang går via intern service og den eksplisitte listen i `accessPolicy.inbound`:
-frontend-appen `portal`, `statuspoll`, `promstatusproxy`, `onpremstatuspoll` og
+frontend-appen `portal`, `statuspoll`, `promstatusproxy` og
 `statusplattform-nais-operator`. Andre apper må ikke legges til uten et konkret behov.
 
 Frontend må bruke serverproxy/BFF og kalle `http://portalserver` i samme namespace

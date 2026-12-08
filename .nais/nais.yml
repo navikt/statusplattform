@@ -43,8 +43,6 @@ spec:
         - application: portal
         - application: statuspoll
         - application: promstatusproxy
-        - application: onpremstatuspoll
-          cluster: "{{ spec.env.ENV }}-fss"
         - application: statusplattform-nais-operator
     outbound:
       external:
