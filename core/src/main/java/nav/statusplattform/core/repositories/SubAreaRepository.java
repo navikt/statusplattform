@@ -41,7 +41,7 @@ public class SubAreaRepository {
     public UUID save(SubAreaEntity entity) {
         //Sjekk på navn
         if(subAreaTable.where("name",entity.getName()).getCount()>0) {
-            throw new HttpRequestException("Sub-område med navn: "+ entity.getName() +" finnes allerede");
+            throw new HttpRequestException(409, "Sub-område med navn: "+ entity.getName() +" finnes allerede");
         }
         DatabaseSaveResult<UUID> result = subAreaTable.newSaveBuilderWithUUID("id", entity.getId())
                 .setField("name",entity.getName())
@@ -141,7 +141,7 @@ public class SubAreaRepository {
         return result
                 .entrySet()
                 .stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Area with id " + sub_area_id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: SubArea"));
     }
 
     public List<SubAreaEntity> retriveAllShallow(){

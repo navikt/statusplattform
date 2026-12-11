@@ -3,6 +3,7 @@ package nav.statusplattform.core.repositories;
 import nav.statusplattform.core.entities.*;
 import nav.statusplattform.core.exceptionHandling.ExceptionUtil;
 import org.fluentjdbc.*;
+import org.actioncontroller.HttpRequestException;
 
 import java.sql.SQLException;
 import java.util.*;
@@ -63,7 +64,7 @@ public class DashboardRepository {
         return dashboardTable.where("name", name)
                 .singleObject(DashboardRepository::toDashboard)
                 .map(dashboard -> dashboard.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Dashboard with name " + name));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Dashboard"));
     }
 
     public Map.Entry<DashboardEntity, List<AreaWithServices>> retrieveOne(UUID id) {
@@ -89,7 +90,7 @@ public class DashboardRepository {
         result.entrySet().stream().findFirst().ifPresent(entry ->
                 entry.getValue().forEach(this::settSubAreasOnArea));
         return result.entrySet().stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Dashboard with UUID " + id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Dashboard"));
     }
 
     private void settSubAreasOnArea(AreaWithServices areaWithServices) {
@@ -136,7 +137,7 @@ public class DashboardRepository {
                     return null;
                 });
         return result.entrySet().stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Dashboard with name " + name));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Dashboard"));
     }
 
 
@@ -194,7 +195,7 @@ public class DashboardRepository {
     private DashboardEntity getDashboardEntityById(UUID id) {
         return dashboardTable.where("id", id)
                 .singleObject(DashboardRepository::toDashboard)
-                .orElseThrow(() -> new IllegalArgumentException("Not found: Dashboard with ID " + id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Dashboard"));
     }
 
     public List<Map.Entry<DashboardEntity, List<AreaWithServices>>> getAllExternalDashboards() {

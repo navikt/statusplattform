@@ -4,11 +4,8 @@ spec:
   env:
     FRONTEND_LOCATION: https://status.nav.no
     statusholder_url: https://statusholder.prod-fss-pub.nais.io
-    BACKEND_LOCATION: https://status-api.nav.no
     TENANT: nav.no
     ENV: prod
-  ingresses:
-    - https://status-api.nav.no
 
 # Necessary due to https://github.com/aymerick/raymond limitations w/booleans || nested var blocks
 min_replicas: 2

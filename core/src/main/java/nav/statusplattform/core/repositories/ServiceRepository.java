@@ -46,7 +46,7 @@ public class ServiceRepository {
         if(serviceTable.where("name",service.getName())
                 .where("deleted",false)
                 .where("type", service.getType()).getCount()>0){
-            throw new HttpRequestException("Tjeneste med navn: "+ service.getName()
+            throw new HttpRequestException(409, "Tjeneste med navn: "+ service.getName()
                     +", og type: "+service.getType()+" finnes allerede");
         }
         return serviceTable.newSaveBuilderWithUUID("id", service.getId())
@@ -149,7 +149,7 @@ public class ServiceRepository {
         return result
                 .entrySet()
                 .stream().findFirst()
-                .orElseThrow(() -> new HttpRequestException("Not found: Service with id " + service_id));
+                .orElseThrow(() -> new HttpRequestException(404, "Not found: Service"));
     }
 
     public  List<ServiceEntity> retrieveAllServicesAndComponentsShallow() {

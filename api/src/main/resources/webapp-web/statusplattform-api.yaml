@@ -2168,8 +2168,10 @@ components:
             $ref: '#/components/schemas/Service'
         internalHeader:
           type: string
+          description: Påkrevd ved skriving. Returneres bare til autentiserte klienter med intern tilgang.
         internalMessage:
           type: string
+          description: Påkrevd ved skriving. Returneres bare til autentiserte klienter med intern tilgang.
         externalHeader:
           type: string
         externalMessage:
@@ -2201,8 +2203,6 @@ components:
             - SOLVING
             - SOLVED
       required:
-        - internalMessage
-        - internalHeader
         - onlyShowForNavEmployees
         - affectedServices
     ServiceHistory:

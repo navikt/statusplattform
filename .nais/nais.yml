@@ -43,19 +43,16 @@ spec:
         - application: portal
         - application: statuspoll
         - application: promstatusproxy
-        - application: onpremstatuspoll
-          cluster: "{{ spec.env.ENV }}-fss"
         - application: statusplattform-nais-operator
     outbound:
       external:
         - host: graph.microsoft.com
         - host: login.microsoftonline.com
+        - host: statusholder.dev-fss-pub.nais.io
+        - host: statusholder.prod-fss-pub.nais.io
       rules:
         - application: team-catalog-backend
           namespace: org
-      external:
-        - host: statusholder.dev-fss-pub.nais.io
-        - host: statusholder.prod-fss-pub.nais.io
   env:
     - name: teamkatalogApiUrl
       value: http://team-catalog-backend.org.svc.cluster.local
@@ -63,7 +60,4 @@ spec:
     - name: {{@key}}
       value: {{this}}
     {{/each}}
-  ingresses:
-    {{#each spec.ingresses as |url|}}
-       - {{url}}
-      {{/each}}
+  ingresses: []

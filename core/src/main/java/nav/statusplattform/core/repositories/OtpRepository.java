@@ -9,14 +9,17 @@ import org.fluentjdbc.DatabaseRow;
 import java.sql.SQLException;
 import java.time.ZonedDateTime;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 public class OtpRepository {
 
     private final DbContextTable otpTable;
     private final DbContextTable rateLimitTable;
+    private final DbContext dbContext;
 
     public OtpRepository(DbContext dbContext) {
+        this.dbContext = dbContext;
         otpTable = dbContext.table("otp_verification");
         rateLimitTable = dbContext.table("otp_rate_limit");
     }
@@ -32,9 +35,8 @@ public class OtpRepository {
                 .getId();
     }
 
-    public Optional<OtpVerificationEntity> findValidOtp(String email, String otpCode) {
+    public Optional<OtpVerificationEntity> findOtpForVerification(String email) {
         return otpTable.where("email", email)
-                .where("otp_code", otpCode)
                 .where("verified", false)
                 .whereExpression("expires_at > ?", ZonedDateTime.now())
                 .whereExpression("attempts < ?", 3)
@@ -43,23 +45,24 @@ public class OtpRepository {
                 .singleObject(OtpRepository::toOtp);
     }
 
-    public void markVerified(UUID id) {
-        otpTable.where("id", id)
+    public boolean markVerified(UUID id) {
+        return otpTable.where("id", id)
+                .where("verified", false)
+                .whereExpression("expires_at > ?", ZonedDateTime.now())
                 .update()
                 .setField("verified", true)
-                .execute();
+                .execute() == 1;
     }
 
-    public void incrementAttempts(UUID id) {
-        int currentAttempts = otpTable.where("id", id)
-                .singleObject(row -> {
-                    try { return row.getInt("attempts"); }
-                    catch (SQLException e) { throw ExceptionUtil.soften(e); }
-                }).orElse(0);
-        otpTable.where("id", id)
+    public boolean recordAttempt(UUID id, int previousAttempts) {
+        return otpTable.where("id", id)
+                .where("attempts", previousAttempts)
+                .where("verified", false)
+                .whereExpression("expires_at > ?", ZonedDateTime.now())
+                .whereExpression("attempts < ?", 3)
                 .update()
-                .setField("attempts", currentAttempts + 1)
-                .execute();
+                .setField("attempts", previousAttempts + 1)
+                .execute() == 1;
     }
 
     public int countRecentSends(String email, ZonedDateTime since) {
@@ -68,10 +71,15 @@ public class OtpRepository {
                 .getCount();
     }
 
-    public boolean hasVerifiedOtp(String email) {
-        return otpTable.where("email", email)
+    public boolean consumeVerificationToken(String email, UUID token) {
+        if (token == null) {
+            return false;
+        }
+        return otpTable.where("id", token)
+                .where("email", email)
                 .where("verified", true)
-                .getCount() > 0;
+                .whereExpression("expires_at > ?", ZonedDateTime.now())
+                .executeDelete() == 1;
     }
 
     public void cleanupExpired() {
@@ -84,43 +92,19 @@ public class OtpRepository {
                 .executeDelete();
     }
 
-    public int getRateLimitCount(String email) {
-        ZonedDateTime windowCutoff = ZonedDateTime.now().minusMinutes(15);
-        return rateLimitTable.where("email", email)
-                .whereExpression("window_start > ?", windowCutoff)
-                .singleObject(row -> {
-                    try {
-                        return row.getInt("send_count");
-                    } catch (SQLException e) {
-                        throw ExceptionUtil.soften(e);
-                    }
-                })
-                .orElse(0);
-    }
-
-    public void incrementRateLimit(String email) {
-        int currentCount = rateLimitTable.where("email", email)
-                .whereExpression("window_start > ?", ZonedDateTime.now().minusMinutes(15))
-                .singleObject(row -> {
-                    try { return row.getInt("send_count"); }
-                    catch (SQLException e) { throw ExceptionUtil.soften(e); }
-                }).orElse(-1);
-
-        if (currentCount >= 0) {
-            rateLimitTable.where("email", email)
-                    .whereExpression("window_start > ?", ZonedDateTime.now().minusMinutes(15))
-                    .update()
-                    .setField("send_count", currentCount + 1)
-                    .execute();
-        } else {
-            // Delete old entry if exists and create new window
-            rateLimitTable.where("email", email).executeDelete();
-            rateLimitTable.insert()
-                    .setField("email", email)
-                    .setField("send_count", 1)
-                    .setField("window_start", ZonedDateTime.now())
-                    .execute();
-        }
+    public boolean reserveOtpSend(String email) {
+        ZonedDateTime now = ZonedDateTime.now();
+        ZonedDateTime cutoff = now.minusMinutes(15);
+        dbContext.statement(
+                "INSERT INTO otp_rate_limit (email, send_count, window_start) VALUES (?, 0, ?) ON CONFLICT DO NOTHING",
+                List.of(email, now)).executeUpdate(dbContext.getThreadConnection());
+        return dbContext.statement("""
+                UPDATE otp_rate_limit
+                SET send_count = CASE WHEN window_start <= ? THEN 1 ELSE send_count + 1 END,
+                    window_start = CASE WHEN window_start <= ? THEN ? ELSE window_start END
+                WHERE email = ? AND (window_start <= ? OR send_count < 5)
+                """, List.of(cutoff, cutoff, now, email, cutoff))
+                .executeUpdate(dbContext.getThreadConnection()) == 1;
     }
 
     static OtpVerificationEntity toOtp(DatabaseRow row) {

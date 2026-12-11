@@ -11,6 +11,7 @@ import javax.servlet.FilterConfig;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletResponse;
 import javax.sql.DataSource;
 import java.io.IOException;
 
@@ -27,7 +28,10 @@ public class ApiFilter implements Filter {
         try (DbContextConnection ignored = dbContext.startConnection(dataSource)) {
             try (DbTransaction transaction = dbContext.ensureTransaction()) {
                 chain.doFilter(request, response);
-                transaction.setComplete();
+                int status = ((HttpServletResponse) response).getStatus();
+                if (status < 400 || (status < 500 && ApiRequestContext.shouldCommitClientError())) {
+                    transaction.setComplete();
+                }
             }
         }
     }
