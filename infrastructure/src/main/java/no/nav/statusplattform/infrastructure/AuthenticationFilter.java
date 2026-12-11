@@ -64,7 +64,8 @@ public class AuthenticationFilter implements Filter {
         }
 
         JWTClaimsSet jwtTokenClaims = oauth2TokenValidator.validateTokenAndGetClaims(request);
-        boolean protectedOperation = !List.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
+        boolean protectedOperation = !List.of("GET", "HEAD", "OPTIONS").contains(request.getMethod())
+                || isTeamCatalogPath(path);
         if(jwtTokenClaims == null && (protectedOperation
                 || request.getHeader(Oauth2TokenValidator.AUTHORIZATION_HEADER) != null)){
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
@@ -85,6 +86,11 @@ public class AuthenticationFilter implements Filter {
 
         }
         chain.doFilter(request, response);
+    }
+
+    // Team catalog responses contain employee identities and must never be anonymous.
+    private static boolean isTeamCatalogPath(String path) {
+        return path.equals("/teams") || path.startsWith("/teams/");
     }
 
     private boolean validateSwaggerAuthentication(ServletRequest request) {
