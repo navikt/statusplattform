@@ -68,7 +68,8 @@ Dette stenger også direkte ekstern tilgang til Swagger og `/doc`.
 Swagger og `/doc` registreres ikke når `ENV=prod`. I andre miljøer og lokalt er
 dokumentasjonen tilgjengelig uten token for klienter med nettverkstilgang.
 Lesing av offentlige statusdata krever ikke token
-for klienter som allerede har nettverkstilgang. Administrative
+for klienter som allerede har nettverkstilgang. TeamKatalog-endepunktene under
+`/rest/teams` inneholder ansattinformasjon og krever alltid token. Administrative
 skriveoperasjoner krever API-nøkkel eller et signert Azure-token med riktig issuer,
 gyldighetstid og backendens `AZURE_APP_CLIENT_ID` som audience. Brukertoken må ha
 scope `defaultaccess`; maskintoken må ha rollen `access_as_application`.

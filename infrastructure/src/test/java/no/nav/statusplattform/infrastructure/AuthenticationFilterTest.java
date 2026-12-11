@@ -59,11 +59,35 @@ class AuthenticationFilterTest {
         assertTrue(called.get());
     }
 
+    @Test
+    void rejectsAnonymousTeamCatalogReads() throws Exception {
+        for (String path : List.of("/teams", "/teams/check-user")) {
+            AtomicInteger status = new AtomicInteger(200);
+            filter.doFilter(request("GET", "/rest" + path), errorRecorder(status),
+                    (request, ignored) -> { throw new AssertionError("Anonymous team catalog read allowed"); });
+            assertEquals(401, status.get());
+        }
+    }
+
+    private HttpServletResponse errorRecorder(AtomicInteger status) {
+        return (HttpServletResponse) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{HttpServletResponse.class}, (proxy, called, args) -> {
+                    if (called.getName().equals("sendError")) {
+                        status.set((Integer) args[0]);
+                    }
+                    return null;
+                });
+    }
+
     private HttpServletRequest request(String method) {
+        return request(method, "/rest/Dashboard");
+    }
+
+    private HttpServletRequest request(String method, String uri) {
         return (HttpServletRequest) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{HttpServletRequest.class}, (proxy, called, args) -> switch (called.getName()) {
                     case "getMethod" -> method;
-                    case "getRequestURI" -> "/rest/Dashboard";
+                    case "getRequestURI" -> uri;
                     case "getContextPath" -> "/rest";
                     default -> null;
                 });
